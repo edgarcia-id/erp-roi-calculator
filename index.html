@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise ERP ROI & Payback Calculator | Ed Garcia (NusaIT)</title>
+    <link rel="icon" href="assets/img/icon-nusait.webp" sizes="192x192" type="image/webp" />
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        body { background-color: #f4f7f6; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .header-brand { background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%); color: white; padding: 25px 0; border-bottom: 4px solid #10b981; margin-bottom: 30px; }
+        .card-custom { border: none; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); margin-bottom: 20px; background: #fff; }
+        .section-title { font-size: 1.05rem; font-weight: 700; color: #1e293b; margin-bottom: 18px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .stat-box { padding: 20px; border-radius: 10px; color: white; text-align: center; height: 100%; display: flex; flex-direction: column; justify-content: center;}
+        .bg-savings { background: linear-gradient(135deg, #10b981, #059669); }
+        .bg-roi { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+        .bg-payback { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+        .stat-value { font-size: 2rem; font-weight: 800; line-height: 1.2; margin-top: 5px; }
+        .stat-label { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9; font-weight: 600;}
+        
+        .form-label { font-size: 0.85rem; font-weight: 600; color: #475569; }
+        .input-group-text { font-size: 0.85rem; background-color: #f8fafc; color: #64748b; }
+        .chart-container { position: relative; height: 300px; width: 100%; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="header-brand">
+    <div class="container d-flex justify-content-between align-items-center flex-wrap">
+        <div>
+            <h3 class="mb-0 fw-bold"><i class="fas fa-chart-line text-success"></i> Enterprise ERP ROI Calculator</h3>
+            <p class="mb-0 opacity-75 small mt-1">Advanced Financial Feasibility & Break-Even Analysis</p>
+        </div>
+        <div class="text-end small mt-2 mt-md-0">
+            Consulting Tool by <a href="https://nusait.com" class="text-success text-decoration-none fw-bold">Ed Garcia (NusaIT)</a>
+        </div>
+    </div>
+</div>
+
+<div class="container pb-5">
+    <div class="row">
+        <div class="col-lg-5">
+            <div class="card card-custom p-4">
+                <h5 class="section-title"><i class="fas fa-hourglass-half text-danger me-2"></i> 1. Current State (Status Quo Costs)</h5>
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label class="form-label">Total Admin/Operation Staff</label>
+                        <input type="number" id="staffCount" class="form-control form-control-sm" value="5" min="1" onchange="calculateROI()">
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label">Avg. Monthly Salary (IDR)</label>
+                        <input type="number" id="avgSalary" class="form-control form-control-sm" value="6000000" step="500000" onchange="calculateROI()">
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label">Time Wasted on Manual Data (%)</label>
+                        <div class="input-group input-group-sm">
+                            <input type="number" id="manualTime" class="form-control" value="35" max="100" onchange="calculateROI()">
+                            <span class="input-group-text">%</span>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label">Legacy Software Cost / Month</label>
+                        <input type="number" id="legacyCost" class="form-control form-control-sm" value="2500000" onchange="calculateROI()">
+                    </div>
+                    <div class="col-sm-12">
+                        <label class="form-label text-danger">Est. Monthly Cost of Human Errors / Rework (IDR)</label>
+                        <input type="number" id="errorCost" class="form-control form-control-sm" value="3000000" onchange="calculateROI()">
+                        <small class="text-muted" style="font-size: 0.75rem;">Losses due to typos, duplicate data, inventory mismatch.</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card card-custom p-4">
+                <h5 class="section-title"><i class="fas fa-rocket text-primary me-2"></i> 2. Proposed ERP Investment</h5>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label class="form-label">ERP License/Implementation</label>
+                        <input type="number" id="erpInvest" class="form-control form-control-sm" value="120000000" step="1000000" onchange="calculateROI()">
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label">Training & Change Mgmt</label>
+                        <input type="number" id="erpTraining" class="form-control form-control-sm" value="15000000" step="1000000" onchange="calculateROI()">
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label">ERP Cloud/Maintenance (Mo)</label>
+                        <input type="number" id="erpMonthly" class="form-control form-control-sm" value="3500000" step="100000" onchange="calculateROI()">
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label">Target Efficiency Gain (%)</label>
+                        <div class="input-group input-group-sm">
+                            <input type="number" id="efficiencyGain" class="form-control" value="85" max="100" onchange="calculateROI()">
+                            <span class="input-group-text">%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <button onclick="calculateROI()" class="btn btn-dark w-100 py-3 fw-bold shadow-sm d-none d-lg-block">
+                <i class="fas fa-sync-alt me-2"></i> Recalculate Projection
+            </button>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card card-custom p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="section-title mb-0 border-0"><i class="fas fa-tachometer-alt text-dark me-2"></i> Executive Dashboard</h5>
+                    <button onclick="generateBusinessCase()" class="btn btn-outline-danger btn-sm fw-bold">
+                        <i class="fas fa-file-pdf me-1"></i> Export Business Case
+                    </button>
+                </div>
+                
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="stat-box bg-payback shadow-sm">
+                            <div class="stat-label">Payback Period</div>
+                            <div class="stat-value" id="resPayback">0 Mo</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-box bg-savings shadow-sm">
+                            <div class="stat-label">Net Monthly Saving</div>
+                            <div class="stat-value fs-4" id="resSavings" style="margin-top: 15px;">Rp 0</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="stat-box bg-roi shadow-sm">
+                            <div class="stat-label">1-Year R.O.I</div>
+                            <div class="stat-value" id="resROI">0%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <h6 class="fw-bold text-secondary small mb-2 text-center text-uppercase">36-Month Break-Even Projection</h6>
+                <div class="chart-container">
+                    <canvas id="roiChart"></canvas>
+                </div>
+
+                <div class="table-responsive mt-4">
+                    <table class="table table-sm table-hover small align-middle">
+                        <tbody>
+                            <tr>
+                                <td class="text-muted"><i class="fas fa-times-circle text-danger me-2"></i>Cost of Status Quo (Year 1)</td>
+                                <td class="text-end fw-bold text-danger" id="tblWasted">Rp 0</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted"><i class="fas fa-check-circle text-success me-2"></i>Total ERP Cost (Year 1, Incld. Setup)</td>
+                                <td class="text-end fw-bold text-primary" id="tblErpTotal">Rp 0</td>
+                            </tr>
+                            <tr class="table-success">
+                                <td class="text-dark fw-bold"><i class="fas fa-money-bill-wave text-success me-2"></i>Gross Financial Benefit (Year 1)</td>
+                                <td class="text-end fw-bold text-success fs-6" id="tblBenefit">Rp 0</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    
+    <div class="text-center mt-3 text-muted small">
+        <p>This tool uses standard managerial accounting formulas to project ROI based on operational efficiency.</p>
+        <p><strong>Ready to digitize?</strong> <a href="https://nusait.com/about" class="fw-bold text-success text-decoration-none">Book a Demo with Ed Garcia (NusaIT)</a></p>
+    </div>
+</div>
+
+<script>
+    const formatIDR = (num) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num);
+    const getVal = (id) => parseFloat(document.getElementById(id).value) || 0;
+
+    let roiChartInstance = null;
+    let reportData = {};
+
+    function calculateROI() {
+        // 1. Gather Inputs
+        const staff = getVal('staffCount');
+        const salary = getVal('avgSalary');
+        const manualTime = getVal('manualTime') / 100;
+        const legacyCost = getVal('legacyCost');
+        const errorCost = getVal('errorCost');
+        
+        const erpInvest = getVal('erpInvest');
+        const erpTraining = getVal('erpTraining');
+        const erpMonthly = getVal('erpMonthly');
+        const efficiency = getVal('efficiencyGain') / 100;
+
+        // 2. Financial Logic
+        const totalCapitalEx = erpInvest + erpTraining; // Total Initial Investment (CapEx)
+        
+        // Monthly Status Quo Cost (Waste)
+        const currentWasteMo = (staff * salary * manualTime) + legacyCost + errorCost;
+        
+        // Value Recovered by ERP per month
+        const valueRecoveredMo = (staff * salary * manualTime * efficiency) + legacyCost + (errorCost * efficiency);
+        
+        // Net Monthly Savings (Value Recovered - ERP Running Cost)
+        const netSavingsMo = valueRecoveredMo - erpMonthly;
+
+        // Payback Period
+        let payback = netSavingsMo > 0 ? (totalCapitalEx / netSavingsMo) : -1;
+        
+        // 1-Year ROI
+        const annualNetSavings = netSavingsMo * 12;
+        let roi = totalCapitalEx > 0 ? ((annualNetSavings - totalCapitalEx) / totalCapitalEx) * 100 : 0;
+
+        // 3. Update DOM
+        document.getElementById('resSavings').innerText = netSavingsMo > 0 ? formatIDR(netSavingsMo) : "Negative";
+        document.getElementById('resPayback').innerText = payback > 0 ? payback.toFixed(1) + " Mo" : "N/A";
+        document.getElementById('resROI').innerText = netSavingsMo > 0 ? roi.toFixed(1) + "%" : "N/A";
+
+        document.getElementById('tblWasted').innerText = formatIDR(currentWasteMo * 12);
+        document.getElementById('tblErpTotal').innerText = formatIDR(totalCapitalEx + (erpMonthly * 12));
+        document.getElementById('tblBenefit').innerText = formatIDR(annualNetSavings);
+
+        reportData = { capEx: totalCapitalEx, netSavingsMo, payback, roi, annualNetSavings, currentWasteMo };
+
+        // 4. Generate Chart Data (36 Months Projection)
+        let labels = [];
+        let dataManual = [];
+        let dataERP = [];
+        let cumulativeManual = 0;
+        let cumulativeERP = totalCapitalEx; // Starts with CapEx
+
+        for(let i=0; i<=36; i+=3) { // Plot every 3 months to keep chart clean
+            labels.push(`Month ${i}`);
+            dataManual.push(currentWasteMo * i);
+            dataERP.push(i === 0 ? totalCapitalEx : totalCapitalEx + (erpMonthly * i) + ((currentWasteMo - valueRecoveredMo) * i));
+        }
+
+        renderChart(labels, dataManual, dataERP);
+    }
+
+    function renderChart(labels, dataManual, dataERP) {
+        const ctx = document.getElementById('roiChart').getContext('2d');
+        if(roiChartInstance) roiChartInstance.destroy();
+
+        roiChartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Cost of Doing Nothing (Status Quo)',
+                        data: dataManual,
+                        borderColor: '#ef4444', // Red
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.1
+                    },
+                    {
+                        label: 'Total Cost of ERP Implementation',
+                        data: dataERP,
+                        borderColor: '#10b981', // Green
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } },
+                    tooltip: { callbacks: { label: function(context) { return context.dataset.label + ': ' + formatIDR(context.parsed.y); } } }
+                },
+                scales: {
+                    y: { ticks: { callback: function(value) { return 'Rp ' + (value/1000000) + 'M'; }, font: { size: 10 } } },
+                    x: { ticks: { font: { size: 10 } } }
+                }
+            }
+        });
+    }
+
+    function generateBusinessCase() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+
+        // Corporate Header
+        doc.setFillColor(15, 32, 39); 
+        doc.rect(0, 0, 210, 45, 'F');
+        doc.setFontSize(24);
+        doc.setTextColor(255, 255, 255);
+        doc.setFont("helvetica", "bold");
+        doc.text("ERP BUSINESS CASE & ROI ANALYSIS", 14, 22);
+        
+        doc.setFontSize(11);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(16, 185, 129); // Green
+        doc.text("Executive Summary & Financial Justification", 14, 30);
+        
+        doc.setTextColor(200, 200, 200);
+        doc.setFontSize(9);
+        doc.text(`Generated Date: ${new Date().toLocaleDateString()}`, 14, 38);
+        doc.text("Prepared by: Ed Garcia (NusaIT)", 140, 38);
+
+        // Body Content
+        doc.setTextColor(0,0,0);
+        let y = 60;
+
+        doc.setFontSize(14);
+        doc.setFont("helvetica", "bold");
+        doc.text("1. Executive Financial Summary", 14, y);
+        doc.line(14, y+2, 196, y+2);
+        
+        y += 15;
+        // Big KPIs
+        doc.setFontSize(11);
+        doc.setTextColor(100);
+        doc.text("INITIAL INVESTMENT", 20, y);
+        doc.text("PAYBACK PERIOD", 85, y);
+        doc.text("1-YEAR R.O.I", 150, y);
+        
+        y += 8;
+        doc.setFontSize(16);
+        doc.setTextColor(0);
+        doc.text(formatIDR(reportData.capEx), 20, y);
+        doc.setTextColor(16, 185, 129);
+        doc.text(reportData.payback > 0 ? `${reportData.payback.toFixed(1)} Months` : "N/A", 85, y);
+        doc.setTextColor(59, 130, 246);
+        doc.text(reportData.roi > 0 ? `${reportData.roi.toFixed(1)}%` : "N/A", 150, y);
+
+        y += 25;
+        doc.setFontSize(14);
+        doc.setTextColor(0);
+        doc.setFont("helvetica", "bold");
+        doc.text("2. Financial Breakdown (Year 1)", 14, y);
+        doc.line(14, y+2, 196, y+2);
+
+        // Table
+        const tableData = [
+            ["Total Capital Expenditure (Software + Implementation + Training)", formatIDR(reportData.capEx)],
+            ["Current Status Quo Cost Wasted (Annual)", formatIDR(reportData.currentWasteMo * 12)],
+            ["Projected Gross Financial Benefit (Annual)", formatIDR(reportData.annualNetSavings)],
+            ["Net Monthly Cost Reduction", formatIDR(reportData.netSavingsMo)]
+        ];
+
+        doc.autoTable({
+            startY: y + 10,
+            head: [['Financial Metric', 'Projected Value (IDR)']],
+            body: tableData,
+            theme: 'grid',
+            headStyles: { fillColor: [15, 32, 39] },
+            columnStyles: { 0: { cellWidth: 110 }, 1: { cellWidth: 70, halign: 'right', fontStyle: 'bold' } }
+        });
+
+        // Conclusion
+        y = doc.lastAutoTable.finalY + 20;
+        doc.setFontSize(11);
+        doc.setFont("helvetica", "bold");
+        doc.text("Strategic Conclusion:", 14, y);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(10);
+        
+        const conclusionText = `Based on current operational parameters, implementing the proposed ERP system requires a CapEx of ${formatIDR(reportData.capEx)}. However, by eliminating manual data entry, human errors, and legacy software costs, the system will generate a positive cash flow break-even in approximately ${reportData.payback.toFixed(1)} months. Delaying this digital transformation costs the organization ${formatIDR(reportData.currentWasteMo)} in operational waste every single month.`;
+        
+        const splitConclusion = doc.splitTextToSize(conclusionText, 180);
+        doc.text(splitConclusion, 14, y + 8);
+
+        // Footer Signatures
+        y += 45;
+        doc.setDrawColor(150);
+        doc.line(20, y, 70, y);
+        doc.line(140, y, 190, y);
+        doc.setFontSize(9);
+        doc.setTextColor(100);
+        doc.text("PREPARED BY (IT CONSULTANT)", 20, y + 5);
+        doc.text("APPROVED BY (DIRECTOR/CFO)", 140, y + 5);
+
+        // Watermark Footer
+        doc.setFontSize(8);
+        doc.text("Generated by Enterprise ERP ROI Calculator - nusait.com", 14, 285);
+
+        doc.save(`ERP_Business_Case_${Date.now()}.pdf`);
+    }
+
+    // Init
+    window.onload = () => setTimeout(calculateROI, 500); // Slight delay to ensure CDN loaded
+</script>
+
+</body>
+</html>
